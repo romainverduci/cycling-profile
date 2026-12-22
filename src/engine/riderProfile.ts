@@ -1,4 +1,4 @@
-import { PowerCurve } from './powerCurve'
+import { Duration } from './powerCurve'
 
 export type Trait = 'sprinter' | 'puncheur' | 'climber' | 'rouleur'
 export type RiderType = Trait | 'all-rounder'
@@ -6,12 +6,18 @@ export type Sex = 'M' | 'F'
 export type Ability = 'sprint' | 'anaerobic' | 'vo2max' | 'threshold'
 export type Confidence = 'high' | 'medium' | 'low'
 
-export interface RiderProfile {
+export const TRAITS: Trait[] = ['sprinter', 'puncheur', 'climber', 'rouleur']
+
+/** What kind of rider someone is, measured or guessed */
+export interface RiderMix {
   type: RiderType
   /** Second strong trait, as in "puncheur-climber" */
   secondaryType?: Trait
   /** Fractions adding up to 1 */
   shares: Record<Trait, number>
+}
+
+export interface RiderProfile extends RiderMix {
   /** The two best traits are so close that a few watts or kilos could swap them */
   closeCall: boolean
   /** Estimated from the best 20 minutes, in watts */
@@ -62,7 +68,7 @@ const MIN_SECONDARY_SHARE = 0.2
 const CLOSE_LEVELS = 5
 const CLOSE_WEIGHT = 2
 const ALL_ROUNDER_MAX_SPREAD = 10
-const MIN_RIDES = 10
+export const MIN_RIDES = 10
 
 /** Below these ratios to FTP, the rider most likely never went all-out. */
 const MIN_RATIO_TO_FTP = { sprint: 2, anaerobic: 1.3, vo2max: 1.08 }
@@ -72,15 +78,19 @@ const level = (value: number, [low, high]: [number, number]) =>
 
 /** Returns undefined when the data cannot support a profile. */
 export const computeRiderProfile = (
-  curve: PowerCurve,
-  rider: { weight: number; sex: Sex; rideCount: number }
+  efforts: Partial<Record<Duration, { watts: number }>>,
+  rider: {
+    weight: number
+    sex: Sex
+    /** Unknown when watts were typed in */ rideCount?: number
+  }
 ): RiderProfile | undefined => {
   const { weight, sex, rideCount } = rider
   const [best5s, best1min, best5min, best20min] = [
-    curve[5],
-    curve[60],
-    curve[300],
-    curve[1200],
+    efforts[5],
+    efforts[60],
+    efforts[300],
+    efforts[1200],
   ]
   if (!(weight > 0) || !best5s || !best1min || !best5min || !best20min)
     return undefined
@@ -106,7 +116,9 @@ export const computeRiderProfile = (
   )
   const mix = mixTraits(levels, weight - PIVOT_WEIGHT[sex])
   const warnings =
-    untested.length + (rideCount < MIN_RIDES ? 1 : 0) + (mix.closeCall ? 1 : 0)
+    untested.length +
+    (rideCount !== undefined && rideCount < MIN_RIDES ? 1 : 0) +
+    (mix.closeCall ? 1 : 0)
 
   return {
     ...mix,
@@ -122,7 +134,7 @@ export const computeRiderProfile = (
 const mixTraits = (
   levels: Record<Ability, number>,
   kilosAbovePivot: number
-): Pick<RiderProfile, 'type' | 'secondaryType' | 'shares' | 'closeCall'> => {
+): RiderMix & { closeCall: boolean } => {
   const short = levels.sprint
   const middle = (levels.anaerobic + levels.vo2max) / 2
   const long = levels.threshold
@@ -147,9 +159,9 @@ const mixTraits = (
   const longType = kilosAbovePivot <= 0 ? 'climber' : 'rouleur'
   const type =
     best === short ? 'sprinter' : best === middle ? 'puncheur' : longType
-  const [runnerUp] = (Object.keys(shares) as Trait[])
-    .filter((trait) => trait !== type)
-    .sort((a, b) => shares[b] - shares[a])
+  const [runnerUp] = TRAITS.filter((trait) => trait !== type).sort(
+    (a, b) => shares[b] - shares[a]
+  )
 
   return {
     type,
