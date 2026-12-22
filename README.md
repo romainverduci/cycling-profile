@@ -1,3 +1,19 @@
-https://romainverduci.github.io/cycling-profile/
+# Cycling profile
 
-![Screenshot 2023-12-12 at 14 17 38](https://github.com/romainverduci/cycling-profile/assets/2606149/a30b426a-d144-4698-bce7-01f85cb0e0c4)
+Tells cyclists what kind of rider they are (climber, puncheur, rouleur,
+sprinter) from the power data in their ride files.
+
+Drop `.fit` files or a Strava export archive on the page. Everything runs in the
+browser: no file is uploaded or stored.
+
+```bash
+npm install
+npm run dev
+```
+
+Other scripts: `npm test`, `npm run lint`, `npm run build`.
+
+- `src/engine`: power curve and rider type. Pure functions, no idea where rides come from.
+- `src/import`: reads `.fit` files and Strava archives into rides.
+- `src/fun`: Alpe d'Huez time, croissants and the like.
+- `src/ui`: the pages.

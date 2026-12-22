@@ -1,10 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png+xml" href="/bike.png" />
+    <link rel="icon" type="image/png" href="/bike.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Your Cycling Profile</title>
+    <meta name="color-scheme" content="dark light" />
+    <title>Quel cycliste es-tu ?</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('theme') === 'light' ? 'light' : 'dark'
+      } catch {
+        /* storage blocked: stay dark */
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
