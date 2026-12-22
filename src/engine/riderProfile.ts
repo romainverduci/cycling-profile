@@ -1,17 +1,19 @@
 import { PowerCurve } from './powerCurve'
 
-export type RiderType =
-  | 'sprinter'
-  | 'puncheur'
-  | 'climber'
-  | 'rouleur'
-  | 'all-rounder'
+export type Trait = 'sprinter' | 'puncheur' | 'climber' | 'rouleur'
+export type RiderType = Trait | 'all-rounder'
 export type Sex = 'M' | 'F'
 export type Ability = 'sprint' | 'anaerobic' | 'vo2max' | 'threshold'
 export type Confidence = 'high' | 'medium' | 'low'
 
 export interface RiderProfile {
   type: RiderType
+  /** Second strong trait, as in "puncheur-climber" */
+  secondaryType?: Trait
+  /** Fractions adding up to 1 */
+  shares: Record<Trait, number>
+  /** The two best traits are so close that a few watts or kilos could swap them */
+  closeCall: boolean
   /** Estimated from the best 20 minutes, in watts */
   ftp: number
   wattsPerKg: Record<Ability, number>
@@ -23,30 +25,42 @@ export interface RiderProfile {
 }
 
 /**
- * [untrained, world class] in W/kg, approximated from Coggan's power
- * profile table. To be checked against the published table before release.
+ * [lowest, world class] in W/kg from Coggan's power profile table.
+ * World class values and the 5 min lows match published copies of the table.
+ * The other lows are approximations, still to be checked against the original.
  */
 const REFERENCE: Record<Sex, Record<Ability, [number, number]>> = {
   M: {
-    sprint: [10.2, 24.0],
+    sprint: [10.2, 24.04],
     anaerobic: [5.6, 11.5],
-    vo2max: [2.3, 7.6],
+    vo2max: [2.33, 7.6],
     threshold: [1.9, 6.4],
   },
   F: {
-    sprint: [8.4, 19.4],
-    anaerobic: [4.7, 9.3],
-    vo2max: [2.0, 6.6],
-    threshold: [1.6, 5.7],
+    sprint: [8.4, 19.42],
+    anaerobic: [4.7, 9.29],
+    vo2max: [1.89, 6.61],
+    threshold: [1.6, 5.69],
   },
 }
 
-/**
+/*
  * Product choices, to be tuned on real riders.
+ */
+
+/**
  * With the same strength in long efforts, body mass is what separates a
  * climber (W/kg wins uphill) from a rouleur (absolute watts win on the flat).
+ * At the pivot weight a rider is half and half, and fully one or the other
+ * once `WEIGHT_RANGE` kilos away from it.
  */
-const CLIMBER_MAX_WEIGHT: Record<Sex, number> = { M: 70, F: 58 }
+const PIVOT_WEIGHT: Record<Sex, number> = { M: 70, F: 58 }
+const WEIGHT_RANGE = 8
+/** Level points needed to weigh e times more in the mix: lower = more clear-cut */
+const MIX_SOFTNESS = 8
+const MIN_SECONDARY_SHARE = 0.2
+const CLOSE_LEVELS = 5
+const CLOSE_WEIGHT = 2
 const ALL_ROUNDER_MAX_SPREAD = 10
 const MIN_RIDES = 10
 
@@ -90,10 +104,12 @@ export const computeRiderProfile = (
     (ability) =>
       wattsPerKg[ability] / wattsPerKg.threshold < MIN_RATIO_TO_FTP[ability]
   )
-  const warnings = untested.length + (rideCount < MIN_RIDES ? 1 : 0)
+  const mix = mixTraits(levels, weight - PIVOT_WEIGHT[sex])
+  const warnings =
+    untested.length + (rideCount < MIN_RIDES ? 1 : 0) + (mix.closeCall ? 1 : 0)
 
   return {
-    type: classify(levels, weight, sex),
+    ...mix,
     ftp,
     wattsPerKg,
     levels,
@@ -102,20 +118,46 @@ export const computeRiderProfile = (
   }
 }
 
-/** The type comes from the shape of the profile, never from its overall level. */
-const classify = (
+/** The mix comes from the shape of the profile, never from its overall level. */
+const mixTraits = (
   levels: Record<Ability, number>,
-  weight: number,
-  sex: Sex
-): RiderType => {
+  kilosAbovePivot: number
+): Pick<RiderProfile, 'type' | 'secondaryType' | 'shares' | 'closeCall'> => {
   const short = levels.sprint
   const middle = (levels.anaerobic + levels.vo2max) / 2
   const long = levels.threshold
-  const best = Math.max(short, middle, long)
+  const [best, second, worst] = [short, middle, long].sort((a, b) => b - a)
 
-  if (best - Math.min(short, middle, long) < ALL_ROUNDER_MAX_SPREAD)
-    return 'all-rounder'
-  if (best === short) return 'sprinter'
-  if (best === middle) return 'puncheur'
-  return weight <= CLIMBER_MAX_WEIGHT[sex] ? 'climber' : 'rouleur'
+  const weigh = (value: number) => Math.exp((value - best) / MIX_SOFTNESS)
+  const total = weigh(short) + weigh(middle) + weigh(long)
+  const rouleurPart = Math.min(
+    1,
+    Math.max(0, 0.5 + kilosAbovePivot / (2 * WEIGHT_RANGE))
+  )
+  const shares = {
+    sprinter: weigh(short) / total,
+    puncheur: weigh(middle) / total,
+    climber: (weigh(long) * (1 - rouleurPart)) / total,
+    rouleur: (weigh(long) * rouleurPart) / total,
+  }
+
+  if (best - worst < ALL_ROUNDER_MAX_SPREAD)
+    return { type: 'all-rounder', shares, closeCall: false }
+
+  const longType = kilosAbovePivot <= 0 ? 'climber' : 'rouleur'
+  const type =
+    best === short ? 'sprinter' : best === middle ? 'puncheur' : longType
+  const [runnerUp] = (Object.keys(shares) as Trait[])
+    .filter((trait) => trait !== type)
+    .sort((a, b) => shares[b] - shares[a])
+
+  return {
+    type,
+    secondaryType:
+      shares[runnerUp] >= MIN_SECONDARY_SHARE ? runnerUp : undefined,
+    shares,
+    closeCall:
+      best - second < CLOSE_LEVELS ||
+      (type === longType && Math.abs(kilosAbovePivot) < CLOSE_WEIGHT),
+  }
 }

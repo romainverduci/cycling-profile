@@ -52,7 +52,7 @@ describe('power curve', () => {
     const rides = [
       ride({ id: 'ok' }),
       ride({ id: 'estimated', hasPowerMeter: false }),
-      ride({ id: 'old', date: new Date('2026-01-01') }),
+      ride({ id: 'old', date: new Date('2025-06-01') }),
     ]
     expect(selectRides(rides, now).map((r) => r.id)).toEqual(['ok'])
   })
@@ -97,6 +97,22 @@ describe('rider profile', () => {
     ['all-rounder', [13, 6.8, 3.36, 2.95], 70],
   ])('recognises a %s', (type, efforts, weight) => {
     expect(profile(efforts, weight).type).toBe(type)
+  })
+
+  test('shares add up to 1 and follow the strongest trait', () => {
+    const { shares } = profile([20, 8, 4.3, 3.5], 75)
+    const total = Object.values(shares).reduce((a, b) => a + b, 0)
+    expect(total).toBeCloseTo(1)
+    expect(Math.max(...Object.values(shares))).toBe(shares.sprinter)
+  })
+
+  test('keeps the same two traits when a few watts swap their order', () => {
+    const a = profile([15, 8.2, 5.45, 4.35], 65)
+    const b = profile([15, 8.2, 5.45, 4.55], 65)
+    expect([a.type, a.secondaryType]).toEqual(['puncheur', 'climber'])
+    expect([b.type, b.secondaryType]).toEqual(['climber', 'puncheur'])
+    expect(a.closeCall && b.closeCall).toBe(true)
+    expect(a.confidence).toBe('medium')
   })
 
   test('flags a rider who never sprints', () => {

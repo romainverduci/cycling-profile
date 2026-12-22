@@ -67,15 +67,17 @@ export const bestAveragePower = (
   return best / seconds
 }
 
-export const selectRides = (rides: Ride[], now: Date, days = 90): Ride[] => {
-  const oldest = now.getTime() - days * DAY_IN_MS
-  return rides.filter(
+/** Riders spread their records over a whole season: look back 12 months. */
+export const PROFILE_WINDOW_DAYS = 365
+
+export const profileWindowStart = (now: Date): Date =>
+  new Date(now.getTime() - PROFILE_WINDOW_DAYS * DAY_IN_MS)
+
+export const selectRides = (rides: Ride[], now: Date): Ride[] =>
+  rides.filter(
     ({ hasPowerMeter, date }) =>
-      hasPowerMeter &&
-      date.getTime() >= oldest &&
-      date.getTime() <= now.getTime()
+      hasPowerMeter && date >= profileWindowStart(now) && date <= now
   )
-}
 
 export const buildPowerCurve = (rides: Ride[]): PowerCurve => {
   const curve: PowerCurve = {}
