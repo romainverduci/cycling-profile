@@ -123,27 +123,146 @@ header {
 /* Welcome */
 .welcome {
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 40px 72px;
-  align-items: center;
+  gap: 48px;
   padding-top: 48px;
+}
+.pitch h1 {
+  font-size: clamp(3.25rem, 11vw, 8rem);
+}
+.pitch h1.challenge {
+  font-size: clamp(2.75rem, 7vw, 5rem);
+  max-width: 14em;
 }
 .pitch .lead {
   margin-top: 24px;
 }
+.pitch .note {
+  margin-top: 12px;
+}
+.rival {
+  width: 200px;
+  height: auto;
+  margin-bottom: 24px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.pitch .actions button {
+  min-height: 52px;
+  padding-inline: 28px;
+  font-size: 1.125rem;
+}
 .peloton {
   display: flex;
-  margin-top: 40px;
 }
 .peloton img {
   width: 24.8%;
   height: auto;
   margin-right: -6%;
 }
-.start {
-  display: grid;
-  gap: 20px;
+.files {
+  max-width: 640px;
 }
+.files .note {
+  margin: 12px 0 28px;
+}
+.files h2 {
+  font-size: 1.5rem;
+}
+h1:focus {
+  outline: none;
+}
+.home {
+  margin-right: auto;
+  margin-left: -12px;
+}
+
+/* Quiz */
+.quiz {
+  max-width: 760px;
+  padding-top: 40px;
+}
+.quiz progress {
+  margin: 8px 0 40px;
+}
+.quiz h1 {
+  font-size: clamp(2.5rem, 7vw, 4.25rem);
+}
+.answers {
+  display: grid;
+  gap: 12px;
+  margin: 32px 0;
+}
+.answers button {
+  min-height: 60px;
+  padding: 14px 20px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 500;
+  text-align: left;
+}
+.answers button:hover {
+  border-color: var(--mark);
+  filter: none;
+}
+
+/* Watts */
+.watts {
+  max-width: 680px;
+  padding-top: 40px;
+}
+.watts h1 {
+  font-size: clamp(2.75rem, 8vw, 4.75rem);
+}
+.watts .lead {
+  margin: 16px 0 32px;
+}
+.watts form {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.records {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.records label {
+  font-weight: 500;
+}
+.unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--soft);
+}
+
+/* Fields */
+input[type='text'],
+.records input,
+.rider > label input,
+.link {
+  height: 44px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.0625rem;
+}
+.records input {
+  width: 100%;
+}
+
 .rider {
   display: flex;
   flex-wrap: wrap;
@@ -157,15 +276,7 @@ header {
 .rider > label input {
   display: block;
   width: 8.5rem;
-  height: 44px;
   margin-top: 4px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--raised);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.0625rem;
 }
 .rider input[aria-invalid='true'] {
   border-color: var(--alert);
@@ -277,17 +388,6 @@ progress {
 .result > * {
   min-width: 0;
 }
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: end;
-  gap: 16px;
-}
-.banner {
-  margin-top: -48px;
-  color: var(--soft);
-}
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -366,6 +466,66 @@ progress {
 }
 .columns .note {
   margin-top: 18px;
+}
+
+/* Challenge */
+.verdict {
+  margin-top: 20px;
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+.hero .confidence {
+  margin: 24px 0 0;
+}
+.hero .confidence + .quiet {
+  margin-top: 24px;
+}
+.share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.share label {
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+.share label input {
+  display: block;
+  width: 15rem;
+  max-width: 100%;
+  margin-top: 4px;
+}
+.share label .link {
+  width: 100%;
+}
+.versus {
+  max-width: 720px;
+  margin-top: 24px;
+  table-layout: fixed;
+}
+.versus thead th {
+  vertical-align: bottom;
+  color: var(--ink);
+}
+.versus thead img {
+  display: block;
+  width: min(120px, 100%);
+  height: auto;
+  margin-bottom: 8px;
+}
+.versus thead span {
+  display: block;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.versus .best {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
 }
 
 .chart {
@@ -451,7 +611,6 @@ th {
   #root {
     padding-inline: 18px;
   }
-  .welcome,
   .hero,
   .columns {
     grid-template-columns: minmax(0, 1fr);
@@ -459,8 +618,8 @@ th {
   .welcome {
     padding-top: 16px;
   }
-  .peloton {
-    margin-top: 24px;
+  .records {
+    grid-template-columns: 1fr 1fr;
   }
   .hero {
     gap: 24px;
@@ -473,9 +632,6 @@ th {
   }
   .result {
     gap: 56px;
-  }
-  .banner {
-    margin-top: -36px;
   }
   .facts li {
     grid-template-columns: 1fr;

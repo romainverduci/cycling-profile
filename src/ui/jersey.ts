@@ -6,7 +6,7 @@ const FABRICS: Record<RiderType, { base: string; pattern: string }> = {
   sprinter: {
     base: '#12a150',
     pattern:
-      '<path d="M0 34 40 -6M-10 14 14 -10M26 50 50 26" stroke="#0b7a3b" stroke-width="7"/>',
+      '<path d="M-10 10 10 -10M-10 50 50 -10M30 50 50 30" stroke="#0b7a3b" stroke-width="7"/>',
   },
   // Polka dots, like the mountains jersey
   climber: {

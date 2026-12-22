@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react'
-import { DEMO_RIDER, demoRides } from './demo'
 import { profileWindowStart, selectRides } from './engine/powerCurve'
 import { Lang, LangContext, STRINGS } from './i18n'
 import { ImportResult } from './import/importRides'
-import { Result } from './ui/Result'
+import { RiderMix } from './engine/riderProfile'
+import { parseChallenge } from './share/challenge'
+import { Quiz } from './ui/Quiz'
+import { FilesResult, QuizResult, Social, WattsResult } from './ui/Results'
+import { Watts, WattsForm, WattsInput } from './ui/WattsForm'
 import { RiderInput } from './ui/RiderForm'
 import { Welcome } from './ui/Welcome'
 
 type Screen =
   | { name: 'welcome'; failed?: boolean }
   | { name: 'reading'; done: number; total: number }
-  | { name: 'result'; imported: ImportResult; isDemo: boolean }
+  | { name: 'quiz' }
+  | { name: 'quiz-result'; guess: RiderMix }
+  | { name: 'watts' }
+  | { name: 'watts-result'; watts: Watts }
+  | { name: 'files-result'; imported: ImportResult }
 
 /** Storage can be blocked: preferences are then simply not remembered. */
 const remember = (key: string, value: string) => {
@@ -32,6 +39,7 @@ const initialLang = (): Lang => {
 }
 
 const NO_RIDER: RiderInput = { weight: '', sex: 'M' }
+const NO_WATTS: WattsInput = { 5: '', 60: '', 300: '', 1200: '' }
 
 export const App = () => {
   const [lang, setLang] = useState(initialLang)
@@ -39,7 +47,12 @@ export const App = () => {
     document.documentElement.dataset.theme ?? 'dark'
   )
   const [rider, setRider] = useState(NO_RIDER)
-  const [demoRider, setDemoRider] = useState(NO_RIDER)
+  const [watts, setWatts] = useState(NO_WATTS)
+  const [guess, setGuess] = useState<RiderMix>()
+  const [name, setName] = useState('')
+  const [challenge, setChallenge] = useState(() =>
+    parseChallenge(location.hash)
+  )
   const [screen, setScreen] = useState<Screen>({ name: 'welcome' })
   const t = STRINGS[lang]
 
@@ -54,6 +67,18 @@ export const App = () => {
     window.scrollTo(0, 0)
   }, [screen.name])
 
+  useEffect(() => {
+    // A challenge link opened while the app is already on screen
+    const onHashChange = () => {
+      const received = parseChallenge(location.hash)
+      if (!received) return
+      setChallenge(received)
+      setScreen({ name: 'welcome' })
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
   const readFiles = async (files: File[]) => {
     if (!files.length) return
     setScreen({ name: 'reading', done: 0, total: 0 })
@@ -66,29 +91,27 @@ export const App = () => {
         (done, total) => setScreen({ name: 'reading', done, total })
       )
       setScreen({
-        name: 'result',
+        name: 'files-result',
         imported: { rides: selectRides(rides, now), skipped },
-        isDemo: false,
       })
     } catch {
       setScreen({ name: 'welcome', failed: true })
     }
   }
 
-  const showDemo = () => {
-    setDemoRider({ weight: String(DEMO_RIDER.weight), sex: DEMO_RIDER.sex })
-    setScreen({
-      name: 'result',
-      imported: { rides: demoRides(new Date()), skipped: {} },
-      isDemo: true,
-    })
-  }
-
   const isDark = theme === 'dark'
-  const isDemo = screen.name === 'result' && screen.isDemo
+  const social: Social = { guess, challenge, name, onNameChange: setName }
   return (
     <LangContext value={lang}>
       <header>
+        {screen.name !== 'welcome' && (
+          <button
+            className="home"
+            onClick={() => setScreen({ name: 'welcome' })}
+          >
+            {t.home}
+          </button>
+        )}
         <button
           onClick={() => {
             const next = lang === 'fr' ? 'en' : 'fr'
@@ -110,11 +133,46 @@ export const App = () => {
       </header>
       {screen.name === 'welcome' && (
         <Welcome
+          challenge={challenge}
+          onQuiz={() => setScreen({ name: 'quiz' })}
+          onWatts={() => setScreen({ name: 'watts' })}
+          onFiles={readFiles}
+          error={screen.failed ? t.importFailed : undefined}
+        />
+      )}
+      {screen.name === 'quiz' && (
+        <Quiz
+          onDone={(result) => {
+            setGuess(result)
+            setScreen({ name: 'quiz-result', guess: result })
+          }}
+        />
+      )}
+      {screen.name === 'quiz-result' && (
+        <QuizResult
+          mix={screen.guess}
+          social={social}
+          onVerify={() => setScreen({ name: 'watts' })}
+          onRedo={() => setScreen({ name: 'quiz' })}
+        />
+      )}
+      {screen.name === 'watts' && (
+        <WattsForm
           rider={rider}
           onRiderChange={setRider}
-          onFiles={readFiles}
-          onDemo={showDemo}
-          error={screen.failed ? t.importFailed : undefined}
+          watts={watts}
+          onWattsChange={setWatts}
+          onDone={(values) =>
+            setScreen({ name: 'watts-result', watts: values })
+          }
+        />
+      )}
+      {screen.name === 'watts-result' && (
+        <WattsResult
+          watts={screen.watts}
+          rider={rider}
+          social={social}
+          onEdit={() => setScreen({ name: 'watts' })}
         />
       )}
       {screen.name === 'reading' && (
@@ -128,13 +186,12 @@ export const App = () => {
           />
         </main>
       )}
-      {screen.name === 'result' && (
-        <Result
+      {screen.name === 'files-result' && (
+        <FilesResult
           imported={screen.imported}
-          rider={isDemo ? demoRider : rider}
-          onRiderChange={isDemo ? setDemoRider : setRider}
-          onRestart={() => setScreen({ name: 'welcome' })}
-          isDemo={isDemo}
+          rider={rider}
+          onRiderChange={setRider}
+          social={social}
         />
       )}
     </LangContext>

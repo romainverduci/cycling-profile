@@ -11,16 +11,21 @@ export const parseWeight = (text: string): number | undefined => {
   return weight >= 30 && weight <= 200 ? weight : undefined
 }
 
-export const RiderForm = ({
-  value,
-  onChange,
-}: {
+interface Props {
   value: RiderInput
   onChange: (value: RiderInput) => void
-}) => {
+}
+
+export const RiderForm = (props: Props) => (
+  <form className="rider" onSubmit={(event) => event.preventDefault()}>
+    <RiderFields {...props} />
+  </form>
+)
+
+export const RiderFields = ({ value, onChange }: Props) => {
   const { t } = useT()
   return (
-    <form className="rider" onSubmit={(event) => event.preventDefault()}>
+    <>
       <label>
         {t.weight}
         <input
@@ -45,6 +50,6 @@ export const RiderForm = ({
           </label>
         ))}
       </fieldset>
-    </form>
+    </>
   )
 }

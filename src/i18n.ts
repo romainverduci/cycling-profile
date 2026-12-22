@@ -1,5 +1,11 @@
 import { createContext, useContext } from 'react'
-import { Ability, Confidence, RiderType } from './engine/riderProfile'
+import {
+  Ability,
+  Confidence,
+  RiderMix,
+  RiderType,
+  Trait,
+} from './engine/riderProfile'
 import { SkipReason } from './import/parseFit'
 
 export type Lang = 'fr' | 'en'
@@ -12,10 +18,114 @@ const typesFr: Record<RiderType, string> = {
   'all-rounder': 'Polyvalent',
 }
 
+export interface Question {
+  ask: string
+  answers: Record<Trait, string>
+}
+
 const fr = {
   title: 'Quel cycliste es-tu\u00a0?',
   intro:
-    'Tes fichiers de sortie contiennent la réponse. Dépose-les ici\u00a0: on calcule ta courbe de puissance et on te dit si tu es grimpeur, puncheur, rouleur ou sprinteur.',
+    'Grimpeur, puncheur, rouleur ou sprinteur\u00a0? Cinq questions, et on te remet ton maillot.',
+  startQuiz: 'Faire le quiz',
+  haveWatts: 'J’ai mes watts',
+  haveFiles: 'J’ai mes fichiers de sortie (.fit ou archive Strava)',
+  home: 'Accueil',
+  challengedBy: (name: string, type: string) =>
+    `${name || 'Quelqu’un'} est ${type.toLowerCase()}. Et toi\u00a0?`,
+  challengeSource: (measured: boolean): string =>
+    measured ? 'Mesuré avec ses watts.' : 'D’après le quiz.',
+  quiz: {
+    progress: (n: number, total: number) => `Question ${n} sur ${total}`,
+    back: 'Question précédente',
+    questions: [
+      {
+        ask: 'Une bosse de deux minutes se présente.',
+        answers: {
+          puncheur: 'J’attaque au pied, je réfléchis en haut.',
+          climber: 'Dommage qu’elle ne dure pas une heure.',
+          sprinter: 'Je m’accroche. Après, ça redescend.',
+          rouleur: 'Je reste assis, je garde mon allure.',
+        },
+      },
+      {
+        ask: 'Ta sortie idéale\u00a0?',
+        answers: {
+          rouleur: '100 km de plat, vent de face, à bloc.',
+          sprinter: 'Avec les copains, un sprint à chaque panneau.',
+          climber: 'Trois cols et un sandwich.',
+          puncheur: 'Que des côtes courtes, pas un mètre de plat.',
+        },
+      },
+      {
+        ask: 'Ton pire cauchemar\u00a0?',
+        answers: {
+          sprinter: 'Un col de 15 km.',
+          rouleur: 'Un groupe qui relance à chaque virage.',
+          puncheur: 'Deux heures à la même allure.',
+          climber: 'Du vent de face sur du plat.',
+        },
+      },
+      {
+        ask: 'Ce que tes potes disent de toi.',
+        answers: {
+          climber: '«\u00a0Tu nous attends en haut\u00a0?\u00a0»',
+          puncheur: '«\u00a0Mais pourquoi tu attaques encore\u00a0?\u00a0»',
+          rouleur: '«\u00a0Merci pour l’abri.\u00a0»',
+          sprinter: '«\u00a0Ah, tu étais là\u00a0?\u00a0»',
+        },
+      },
+      {
+        ask: 'Dernier kilomètre, vous êtes quatre.',
+        answers: {
+          rouleur: 'J’accélère petit à petit. Personne ne passe.',
+          climber: 'J’aurais dû les lâcher dans le col.',
+          sprinter: 'J’attends les 200 derniers mètres.',
+          puncheur: 'Je pars dans la dernière bosse, avant eux.',
+        },
+      },
+    ] satisfies Question[],
+  },
+  guess:
+    'Pronostic, d’après tes réponses. Tes watts sont peut-être d’un autre avis.',
+  verify: 'Vérifier avec mes watts',
+  redoQuiz: 'Refaire le quiz',
+  wattsTitle: 'Tes quatre records',
+  wattsIntro:
+    'Ta meilleure puissance moyenne, en watts, sur les 12 derniers mois si possible.',
+  wattsWhereTitle: 'Où trouver ces chiffres\u00a0?',
+  wattsWhere: [
+    'Garmin Connect\u00a0: Menu, Statistiques de performance, Courbe de puissance.',
+    'Strava\u00a0: ta courbe de puissance, si tu es abonné.',
+    'Sans courbe toute prête, importe tes fichiers\u00a0: on trouve les chiffres pour toi.',
+    'Il faut un capteur de puissance ou un home trainer connecté.',
+  ],
+  wattsRange: 'Indique les quatre puissances, entre 50 et 2600\u00a0W.',
+  wattsOrder:
+    'Plus l’effort est long, plus la puissance doit baisser. Vérifie tes chiffres.',
+  seeProfile: 'Voir mon profil',
+  editWatts: 'Modifier mes watts',
+  rightGuess: (type: string) =>
+    `Tu te voyais ${type.toLowerCase()}, et tes jambes confirment.`,
+  wrongGuess: (guess: string, type: string) =>
+    `Tu te voyais ${guess.toLowerCase()}. Tes jambes disent ${type.toLowerCase()}.`,
+  you: 'Toi',
+  friend: 'Ton adversaire',
+  versus: (name: string) => (name ? `Toi et ${name}` : 'Toi et ton adversaire'),
+  alike: (percent: number) =>
+    percent >= 75
+      ? `Ressemblance\u00a0: ${percent}\u00a0%. Vous allez attaquer au même endroit.`
+      : percent >= 40
+        ? `Ressemblance\u00a0: ${percent}\u00a0%. De quoi vous relayer, et vous chamailler.`
+        : `Ressemblance\u00a0: ${percent}\u00a0%. L’un de vous va toujours attendre l’autre.`,
+  shareTitle: 'Défie tes potes',
+  shareNote:
+    'Le lien contient ton prénom et ton mélange, rien d’autre. Ni ton poids, ni tes watts.',
+  name: 'Ton prénom (facultatif)',
+  share: 'Partager mon défi',
+  shareText: (type: string) => `Je suis ${type.toLowerCase()}. Et toi\u00a0?`,
+  copied: 'Lien copié. Colle-le dans ta conversation de groupe.',
+  copyFailed: 'Copie ce lien\u00a0:',
   privacy:
     'Tout est calculé dans ton navigateur. Tes fichiers ne sont ni envoyés, ni conservés.',
   weight: 'Ton poids (kg)',
@@ -27,7 +137,6 @@ const fr = {
   drop: 'Dépose tes fichiers ici',
   dropFormats: 'Fichiers .fit ou archive Strava .zip',
   browse: 'Choisir des fichiers',
-  demo: 'Voir un exemple',
   howTitle: 'Où trouver mes fichiers\u00a0?',
   how: [
     'Archive Strava\u00a0: dans les réglages de ton compte Strava, demande le téléchargement de tes données. Tu reçois un fichier .zip par e-mail. Dépose-le tel quel.',
@@ -39,9 +148,6 @@ const fr = {
   opening: 'Ouverture des fichiers…',
   importFailed:
     'La lecture des fichiers a échoué. Recharge la page et réessaie.',
-  demoBanner: 'Exemple avec un cycliste fictif.',
-  restart: 'Analyser mes fichiers',
-  restartAgain: 'Analyser d’autres fichiers',
   youAre: 'Tu es',
   types: typesFr,
   taglines: {
@@ -122,7 +228,105 @@ type Strings = typeof fr
 const en: Strings = {
   title: 'What kind of cyclist are you?',
   intro:
-    'Your ride files hold the answer. Drop them here: we compute your power curve and tell you whether you are a climber, a puncheur, a rouleur or a sprinter.',
+    'Climber, puncheur, rouleur or sprinter? Five questions, and you get your jersey.',
+  startQuiz: 'Take the quiz',
+  haveWatts: 'I have my watts',
+  haveFiles: 'I have my ride files (.fit or Strava archive)',
+  home: 'Home',
+  challengedBy: (name, type) =>
+    `${name || 'Someone'} is a ${type.toLowerCase()}. What about you?`,
+  challengeSource: (measured) =>
+    measured ? 'Measured with their watts.' : 'According to the quiz.',
+  quiz: {
+    progress: (n, total) => `Question ${n} of ${total}`,
+    back: 'Previous question',
+    questions: [
+      {
+        ask: 'A two-minute hill comes up.',
+        answers: {
+          puncheur: 'I attack at the bottom and think at the top.',
+          climber: 'Shame it doesn’t last an hour.',
+          sprinter: 'I hang on. It goes down afterwards.',
+          rouleur: 'I stay seated and keep my pace.',
+        },
+      },
+      {
+        ask: 'Your ideal ride?',
+        answers: {
+          rouleur: '100 flat kilometres, headwind, full gas.',
+          sprinter: 'With friends, a sprint for every town sign.',
+          climber: 'Three mountain passes and a sandwich.',
+          puncheur: 'Short climbs only, not a metre of flat.',
+        },
+      },
+      {
+        ask: 'Your worst nightmare?',
+        answers: {
+          sprinter: 'A 15 km climb.',
+          rouleur: 'A group that surges out of every corner.',
+          puncheur: 'Two hours at the same pace.',
+          climber: 'A headwind on a flat road.',
+        },
+      },
+      {
+        ask: 'What your friends say about you.',
+        answers: {
+          climber: '“Will you wait for us at the top?”',
+          puncheur: '“Why are you attacking again?”',
+          rouleur: '“Thanks for the shelter.”',
+          sprinter: '“Oh, you were here?”',
+        },
+      },
+      {
+        ask: 'Last kilometre, four of you left.',
+        answers: {
+          rouleur: 'I wind it up slowly. Nobody comes past.',
+          climber: 'I should have dropped them on the climb.',
+          sprinter: 'I wait for the last 200 metres.',
+          puncheur: 'I go on the last little hill, before they do.',
+        },
+      },
+    ],
+  },
+  guess: 'A guess, based on your answers. Your watts may disagree.',
+  verify: 'Check with my watts',
+  redoQuiz: 'Retake the quiz',
+  wattsTitle: 'Your four records',
+  wattsIntro:
+    'Your best average power, in watts, over the last 12 months if you can.',
+  wattsWhereTitle: 'Where do I find these numbers?',
+  wattsWhere: [
+    'Garmin Connect: Menu, Performance Stats, Power Curve.',
+    'Strava: your power curve, if you are a subscriber.',
+    'No ready-made curve? Import your files and we find the numbers for you.',
+    'You need a power meter or a smart trainer.',
+  ],
+  wattsRange: 'Enter all four powers, between 50 and 2600 W.',
+  wattsOrder:
+    'The longer the effort, the lower the power should be. Check your numbers.',
+  seeProfile: 'See my profile',
+  editWatts: 'Edit my watts',
+  rightGuess: (type) =>
+    `You saw yourself as a ${type.toLowerCase()}, and your legs agree.`,
+  wrongGuess: (guess, type) =>
+    `You saw yourself as a ${guess.toLowerCase()}. Your legs say ${type.toLowerCase()}.`,
+  you: 'You',
+  friend: 'Your rival',
+  versus: (name) => `You and ${name || 'your rival'}`,
+  alike: (percent) =>
+    percent >= 75
+      ? `Likeness: ${percent}%. You will attack in the same spot.`
+      : percent >= 40
+        ? `Likeness: ${percent}%. Enough to share the work, and to bicker.`
+        : `Likeness: ${percent}%. One of you will always be waiting.`,
+  shareTitle: 'Challenge your friends',
+  shareNote:
+    'The link holds your first name and your mix, nothing else. Not your weight, not your watts.',
+  name: 'Your first name (optional)',
+  share: 'Share my challenge',
+  shareText: (type) => `I am a ${type.toLowerCase()}. What about you?`,
+  copied: 'Link copied. Paste it in your group chat.',
+  copyFailed: 'Copy this link:',
   privacy:
     'Everything is computed in your browser. Your files are never sent or stored.',
   weight: 'Your weight (kg)',
@@ -133,7 +337,6 @@ const en: Strings = {
   drop: 'Drop your files here',
   dropFormats: '.fit files or Strava .zip archive',
   browse: 'Choose files',
-  demo: 'See an example',
   howTitle: 'Where do I find my files?',
   how: [
     'Strava archive: in your Strava account settings, request a download of your data. You get a .zip file by email. Drop it as is.',
@@ -143,9 +346,6 @@ const en: Strings = {
   reading: (done, total) => `Reading rides: ${done} of ${total}`,
   opening: 'Opening files…',
   importFailed: 'The files could not be read. Reload the page and try again.',
-  demoBanner: 'Example with a made-up rider.',
-  restart: 'Analyse my files',
-  restartAgain: 'Analyse other files',
   youAre: 'Your type',
   types: {
     sprinter: 'Sprinter',
@@ -220,6 +420,12 @@ const en: Strings = {
 }
 
 export const STRINGS: Record<Lang, Strings> = { fr, en }
+
+/** "Puncheur-grimpeur" */
+export const mixName = (t: Strings, { type, secondaryType }: RiderMix) =>
+  secondaryType
+    ? `${t.types[type]}-${t.types[secondaryType].toLowerCase()}`
+    : t.types[type]
 
 export const LangContext = createContext<Lang>('fr')
 
