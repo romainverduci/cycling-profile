@@ -1,3 +1,4 @@
+import { describe, expect, test } from 'vitest'
 import {
   bestAveragePower,
   buildPowerCurve,
@@ -7,8 +8,7 @@ import {
   selectRides,
 } from './powerCurve'
 import { computeRiderProfile } from './riderProfile'
-import { extractCogganPowerData } from '../extractCogganPowerData/extractCogganPowerData'
-import { mockedPowerStreams } from '../extractCogganPowerData/mockedPowerStreams'
+import { realRideWatts } from './realRide.fixture'
 
 const now = new Date('2026-06-30T12:00:00Z')
 const ride = (overrides: Partial<Ride> = {}): Ride => ({
@@ -41,11 +41,10 @@ describe('power curve', () => {
     expect(bestAveragePower([100], 2)).toBeUndefined()
   })
 
-  test('matches the original algorithm on a real recording', () => {
-    const watts = mockedPowerStreams.find((s) => s.type === 'watts')!.data
-    const old = extractCogganPowerData(mockedPowerStreams)
-    for (const d of [5, 60, 300, 1200] as const)
-      expect(Math.round(bestAveragePower(watts, d)!)).toBe(old[d])
+  test('finds the known records of a real recording', () => {
+    const best = (seconds: number) =>
+      Math.round(bestAveragePower(realRideWatts, seconds)!)
+    expect([5, 60, 300, 1200].map(best)).toEqual([518, 320, 262, 244])
   })
 
   test('keeps only recent rides with a power meter', () => {

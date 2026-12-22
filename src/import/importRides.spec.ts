@@ -1,3 +1,4 @@
+import { expect, test } from 'vitest'
 import { gzipSync } from 'node:zlib'
 import {
   BlobWriter,
@@ -17,7 +18,7 @@ const RUNNING = 1
 const fit = (
   records: [number, number | null][],
   { sport = CYCLING, date = start } = {}
-): Uint8Array => {
+): Uint8Array<ArrayBuffer> => {
   const { Enum, Uint16, Uint32 } = FitBaseType
   const timestamp = (seconds: number) => ({
     number: 253,
@@ -35,6 +36,7 @@ const fit = (
   encoder.writeMessage(18, [
     timestamp(records.length),
     { number: 5, size: 1, baseType: Enum, value: sport },
+    { number: 22, size: 2, baseType: Uint16, value: 850 },
   ])
   return new Uint8Array(encoder.close())
 }
@@ -65,6 +67,7 @@ test('reads a .fit file, with pauses, repeated seconds and lost samples', async 
       hasPowerMeter: true,
       time: [0, 1, 2, 60],
       watts: [200, 210, null, 300],
+      ascent: 850,
     },
   ])
 })

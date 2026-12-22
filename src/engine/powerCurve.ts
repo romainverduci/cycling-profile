@@ -1,6 +1,8 @@
 /** Power engine: pure functions, independent from where the rides come from. */
 
-export const DURATIONS = [5, 15, 60, 300, 600, 1200, 3600] as const
+export const DURATIONS = [
+  5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600,
+] as const
 export type Duration = (typeof DURATIONS)[number]
 
 export interface Ride {
@@ -11,6 +13,8 @@ export interface Ride {
   /** Seconds since the start, strictly increasing, one per watts sample */
   time: number[]
   watts: (number | null)[]
+  /** Metres climbed, when the device measured it */
+  ascent?: number
 }
 
 export interface BestEffort {

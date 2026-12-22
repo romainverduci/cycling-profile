@@ -27,9 +27,7 @@ export const parseFit = async (
   const time: number[] = []
   const watts: (number | null)[] = []
   for (const record of records) {
-    const t = Math.round(
-      (new Date(record.timestamp!).getTime() - start) / 1000
-    )
+    const t = Math.round((new Date(record.timestamp!).getTime() - start) / 1000)
     // Some devices repeat a second or step back when their clock syncs
     if (time.length && t <= time[time.length - 1]) continue
     time.push(t)
@@ -44,5 +42,6 @@ export const parseFit = async (
     hasPowerMeter: true,
     time,
     watts,
+    ascent: sessions.reduce((sum, s) => sum + (s.total_ascent ?? 0), 0),
   }
 }
